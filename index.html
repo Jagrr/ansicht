@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex, nofollow, noimageindex, noarchive"><meta name="referrer" content="no-referrer"><title>Ansicht</title><link rel="icon" href="data:,">
+<style>html,body{margin:0;height:100%;background:#dfe5ea}#t{margin:0;padding:22vh 24px 0;text-align:center;font:17px/1.5 system-ui,sans-serif;color:#22252a}</style></head>
+<body><p id="t">Lädt …</p>
+<script>
+(function () {
+  var t = document.getElementById('t'), Z = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', m = /^#([0-9A-Za-z]{43})(?![0-9A-Za-z])/.exec(location.hash);
+  function sag(s) { t.textContent = s; }
+  function leer() { sag('Dieser Link ist nicht vollständig. Bitte öffne ihn genau so, wie er geschickt wurde.'); }
+  addEventListener('hashchange', function () { location.reload(); });
+  if (!m || !window.crypto || !crypto.subtle || typeof BigInt === 'undefined') return leer();
+  var n = BigInt(0), k = new Uint8Array(32), i; for (i = 0; i < 43; i++) n = n * BigInt(62) + BigInt(Z.indexOf(m[1][i])); for (i = 31; i >= 0; i--) { k[i] = Number(n & BigInt(255)); n >>= BigInt(8); } if (n) return leer();
+  var W = {}, enc = new TextEncoder(), key;
+  async function lade(name, melde, frisch) {
+    var a = await fetch('d/' + name + '.bin', { cache: frisch ? 'no-cache' : 'default' }); if (!a.ok) throw new Error('n'); if (!melde || !a.body) return a.arrayBuffer();
+    var l = a.body.getReader(), T = [], s = 0, r; for (;;) { r = await l.read(); if (r.done) break; T.push(r.value); s += r.value.length; melde(s); } var g = new Uint8Array(s), o = 0; T.forEach(function (x) { g.set(x, o); o += x.length; }); return g.buffer; }
+  function auf(b, name) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(b, 0, 12), additionalData: enc.encode(name) }, key, new Uint8Array(b, 12)); }
+  async function hole(p, melde) { var d = W.d[p]; if (!d) throw new Error('n'); var b = await auf(await lade(d[0], melde), d[0]); return d[2] ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; }
+  function bilder() { document.body.classList.add('ersatz'); var e = document.getElementById('ersatz'); e.hidden = false; e.querySelector('p').textContent = W.alt; e.querySelectorAll('img').forEach(function (i) { hole(i.dataset.b).then(function (b) { i.src = URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })); }).catch(function () {}); }); }
+  (async function () {
+    var b; try { b = await lade('start', null, true); } catch (e) { return sag('Keine Verbindung. Bitte später noch einmal versuchen.'); }
+    try { key = await crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['decrypt']); W = JSON.parse(new TextDecoder().decode(await auf(b, 'start'))); } catch (e) { return leer(); }
+    document.title = W.titel; var s = document.createElement('style'); s.textContent = W.css; document.querySelector('style').replaceWith(s); document.body.innerHTML = W.html;
+    window.__q = { hole: hole, groesse: function (p) { return W.d[p] && W.d[p][1]; } };
+    try { await import(URL.createObjectURL(new Blob([await hole(W.js)], { type: 'text/javascript' }))); } catch (e) { bilder(); }
+  })();
+})();
+</script></body></html>
